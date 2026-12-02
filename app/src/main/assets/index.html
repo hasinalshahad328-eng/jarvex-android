@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JARVEX</title>
+  <style>
+    body {
+      background-color: #0b111e;
+      color: #eef4ff;
+      font-family: sans-serif;
+      margin: 0;
+      padding: 12px;
+    }
+    .box {
+      max-width: 520px;
+      margin: 0 auto 12px auto;
+      background-color: #131d31;
+      border: 1px solid #263859;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    h2 {
+      margin: 0 0 8px 0;
+      font-size: 18px;
+      color: #29e3ff;
+    }
+    .row {
+      margin-bottom: 8px;
+    }
+    button {
+      background-color: #213252;
+      color: #ffffff;
+      border: 1px solid #3c5687;
+      border-radius: 7px;
+      padding: 8px 11px;
+      margin: 2px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    button.active, button.primary {
+      background-color: #00c8e6;
+      color: #041018;
+      border-color: #00c8e6;
+    }
+    input, select, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      background-color: #0b1220;
+      color: #ffffff;
+      border: 1px solid #2d436b;
+      border-radius: 7px;
+      padding: 8px;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+    textarea {
+      min-height: 75px;
+    }
+    .chat-area {
+      background-color: #0b1220;
+      border: 1px solid #243657;
+      border-radius: 8px;
+      padding: 10px;
+      min-height: 160px;
+      max-height: 260px;
+      overflow-y: auto;
+      margin-bottom: 8px;
+    }
+    .msg-user {
+      background-color: #1b436b;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+    .msg-bot {
+      background-color: #1c2942;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      font-size: 14px;
+      white-space: pre-wrap;
+    }
+    .small {
+      font-size: 12px;
+      color: #9cb0cf;
+    }
+    .section {
+      display: none;
+    }
+    .section.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="box">
+    <h2>JARVEX <span class="small" id="statusMode">[Mode: Casual]</span></h2> 
+    <div style="font-size:11px;color:#9cb0cf;margin-bottom:8px;">By H.A. Shahad</div>
+
+    <div>
+      <button type="button" id="btnTabChat" class="active" onclick="openTab('tabChat', this)">Chat</button>
+      <button type="button" id="btnTabStudy" onclick="openTab('tabStudy', this)">Notes</button>
+      <button type="button" id="btnTabQuiz" onclick="openTab('tabQuiz', this)">Quiz</button>
+      <button type="button" id="btnTabPlan" onclick="openTab('tabPlan', this)">Plan</button>
+      <button type="button" id="btnTabSet" onclick="openTab('tabSet', this)">Settings</button>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="box section show" id="tabChat">
+    <div class="row">
+      <button type="button" id="mSerious" onclick="setMode('serious')">Serious</button>
+      <button type="button" id="mCasual" class="active" onclick="setMode('casual')">Casual</button>
+      <button type="button" id="mFun" onclick="setMode('fun')">Fun</button>
+      <button type="button" id="mCreative" onclick="setMode('creativity')">Creativity Active</button>
+    </div>
+    <div class="small" style="margin-bottom:8px;">Keywords: be serious, be casual, be fun, creativity active</div>
+
+    <div class="chat-area" id="chatBox"></div>
+
+    <input type="text" id="chatInput" placeholder="Type here..." />
+    <div>
+      <button type="button" class="primary" onclick="sendChat()">Send</button>
+      <button type="button" onclick="startMic()">Mic</button>
+      <button type="button" id="voiceToggleBtn" onclick="toggleVoice()">Voice: On</button>
+      <button type="button" onclick="clearChat()">Clear</button>
+    </div>
+  </div>
+
+  <!-- STUDY / NOTES -->
+  <div class="box section" id="tabStudy">
+    <input type="text" id="nSub" placeholder="Subject (e.g., Physics)" />
+    <input type="text" id="nTopic" placeholder="Topic (e.g., Motion)" />
+    <textarea id="nBody" placeholder="Notes or explanation will appear here..."></textarea>
+    <div>
+      <button type="button" onclick="makeAiNote()">AI Note</button>
+      <button type="button" class="primary" onclick="saveNote()">Save</button>
+      <button type="button" onclick="exportPdf()">PDF</button>
+    </div>
+    <div id="notesOut" class="small" style="margin-top:10px;"></div>
+  </div>
+
+  <!-- QUIZ -->
+  <div class="box section" id="tabQuiz">
+    <div class="small" id="diffText" style="margin-bottom:6px;">Difficulty: Medium</div>
+    <input type="text" id="qTopic" placeholder="Exam topic..." />
+    <select id="qType">
+      <option value="MCQ">MCQ</option>
+      <option value="Short Question">Short Question</option>
+      <option value="CQ">CQ</option>
+    </select>
+    <div>
+      <button type="button" class="primary" onclick="makeQuiz()">Generate Quiz</button>
+      <button type="button" onclick="markCorrect()">Correct (+Level)</button>
+      <button type="button" onclick="markWrong()">Wrong / Weak</button>
+    </div>
+    <div id="quizOut" class="msg-bot" style="margin-top:10px;">Enter a topic and tap 'Generate Quiz'.</div>
+  </div>
+
+  <!-- PLAN & TRACK -->
+  <div class="box section" id="tabPlan">
+    <div class="small" id="statsText" style="margin-bottom:8px;">Streak: 0 days | Sessions: 0 | Weak Topics: 0</div>
+    <input type="text" id="pTopic" placeholder="Routine or missed study topics..." />
+    <div>
+      <button type="button" class="primary" onclick="makePlan()">Create Plan</button>
+      <button type="button" onclick="addSession()">+1 Session Done</button>
+    </div>
+    <div id="planOut" class="msg-bot" style="margin-top:10px;"></div>
+    <div id="weakOut" class="small" style="margin-top:8px;"></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="box section" id="tabSet">
+    <div class="small">Gemini API Key (Free from aistudio.google.com)</div>
+    <input type="password" id="apiKeyBox" placeholder="AIzaSy..." />
+    <div class="small">Active Model Name</div>
+    <input type="text" id="modelBox" placeholder="gemini-flash-latest" />
+    <div class="small">User Profile / Memory (AI reads this before replying)</div>
+    <textarea id="profileBox" placeholder="Write details about yourself, your goals, preferences, or context..."></textarea>
+    <div class="small">Voice Language</div>
+    <select id="langBox">
+      <option value="en-US">English</option>
+      <option value="bn-BD">Bangla</option>
+    </select>
+    <div>
+      <button type="button" class="primary" onclick="saveSettings()">Save Settings</button>
+      <button type="button" onclick="checkModels()">Check Supported Models</button>
+    </div>
+    <div id="modelsListBox" class="small" style="margin-top:10px;"></div>
+  </div>
+
+  <script>
+    var DIFFS = ["Easy", "Medium", "Hard"];
+    var MODE_TEXT = {
+      serious: "Act in SERIOUS mode: calm, disciplined, focused, straight to the point.",
+      casual: "Act in CASUAL mode: natural, friendly, easygoing, clear.",
+      fun: "Act in FUN mode: witty, lighthearted, clever humor, helpful.",
+      creativity: "Act in CREATIVITY ACTIVE mode: imaginative, fresh angles, clear analogies."
+    };
+    var MODE_NAME = {
+      serious: "Serious",
+      casual: "Casual",
+      fun: "Fun",
+      creativity: "Creativity Active"
+    };
+
+    var apiKey = localStorage.getItem("jx2_key") || "";
+    var modelName = localStorage.getItem("jx2_model") || "gemini-flash-latest";
+    var userProfile = localStorage.getItem("jx2_profile") || "";
+    var lang = localStorage.getItem("jx2_lang") || "en-US";
+    var voiceOn = localStorage.getItem("jx2_voice") !== "false";
+    var mode = localStorage.getItem("jx2_mode") || "casual";
+    var diffIdx = parseInt(localStorage.getItem("jx2_diff") || "1", 10);
+    var streak = parseInt(localStorage.getItem("jx2_streak") || "0", 10);
+    var sessions = parseInt(localStorage.getItem("jx2_sess") || "0", 10);
+    var lastDay = localStorage.getItem("jx2_day") || "";
+    var notes = JSON.parse(localStorage.getItem("jx2_notes") || "[]");
+    var weak = JSON.parse(localStorage.getItem("jx2_weak") || "[]");
+
+    function saveAll() {
+      localStorage.setItem("jx2_key", apiKey);
+      localStorage.setItem("jx2_model", modelName);
+      localStorage.setItem("jx2_profile", userProfile);
+      localStorage.setItem("jx2_lang", lang);
+      localStorage.setItem("jx2_voice", voiceOn ? "true" : "false");
+      localStorage.setItem("jx2_mode", mode);
+      localStorage.setItem("jx2_diff", String(diffIdx));
+      localStorage.setItem("jx2_streak", String(streak));
+      localStorage.setItem("jx2_sess", String(sessions));
+      localStorage.setItem("jx2_day", lastDay);
+      localStorage.setItem("jx2_notes", JSON.stringify(notes));
+      localStorage.setItem("jx2_weak", JSON.stringify(weak));
+      localStorage.setItem("jx2_chat_mem", JSON.stringify(chatMemoryLines));
+    } 
+    var chatMemoryLines = JSON.parse(localStorage.getItem("jx2_chat_mem") || "[]");
+
+function addChatMemory(label, text) {
+  var clean = String(text || "").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+  if (!clean) return;
+  if (clean.length > 180) clean = clean.slice(0, 180) + "...";
+  chatMemoryLines.push(label + ": " + clean);
+  if (chatMemoryLines.length > 8) {
+    chatMemoryLines = chatMemoryLines.slice(chatMemoryLines.length - 8);
+  }
+  saveAll();
+}
+    
+
+    function openTab(tabId, btn) {
+      var secs = document.getElementsByClassName("section");
+      for (var i = 0; i < secs.length; i++) {
+        secs[i].className = "box section";
+      }
+      document.getElementById(tabId).className = "box section show";
+
+      var topBtns = document.querySelectorAll(".box:first-child button");
+      for (var j = 0; j < topBtns.length; j++) {
+        topBtns[j].className = "";
+      }
+      if (btn) btn.className = "active";
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      saveAll();
+      document.getElementById("statusMode").innerHTML = "[Mode: " + MODE_NAME[mode] + "]";
+      document.getElementById("mSerious").className = mode === "serious" ? "active" : "";
+      document.getElementById("mCasual").className = mode === "casual" ? "active" : "";
+      document.getElementById("mFun").className = mode === "fun" ? "active" : "";
+      document.getElementById("mCreative").className = mode === "creativity" ? "active" : "";
+    }
+
+    function checkKeyword(txt) {
+      var t = txt.toLowerCase();
+      if (t.indexOf("be serious") !== -1) setMode("serious");
+      else if (t.indexOf("be casual") !== -1) setMode("casual");
+      else if (t.indexOf("be fun") !== -1) setMode("fun");
+      else if (t.indexOf("creativity active") !== -1) setMode("creativity");
+    }
+
+    function addMsg(text, who) {
+      var box = document.getElementById("chatBox");
+      var d = document.createElement("div");
+      d.className = who === "user" ? "msg-user" : "msg-bot";
+      d.innerText = text;
+      box.appendChild(d);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function speakText(text) {
+      if (!voiceOn || !window.speechSynthesis) return;
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(String(text).slice(0, 350));
+      u.lang = /[\u0980-\u09FF]/.test(text) ? "bn-BD" : "en-US";
+      window.speechSynthesis.speak(u);
+    }
+
+    function pickModel(mName) {
+      modelName = mName;
+      document.getElementById("modelBox").value = mName;
+      saveAll();
+      alert("Model selected: " + mName);
+    }
+
+    function checkModels() {
+      var k = document.getElementById("apiKeyBox").value.replace(/^\s+|\s+$/g, "") || apiKey;
+      var box = document.getElementById("modelsListBox");
+      if (!k) {
+        box.innerHTML = "Enter your API Key first.";
+        return;
+      }
+      apiKey = k;
+      saveAll();
+      box.innerHTML = "Fetching models...";
+      var xhr = new XMLHttpRequest();
+      xhr.open("GET", "https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(k), true);
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState === 4) {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              var data = JSON.parse(xhr.responseText);
+              var list = data.models || [];
+              var html = "<div><b>Supported Models (tap to select):</b></div>";
+              var count = 0;
+              for (var i = 0; i < list.length; i++) {
+                var m = list[i];
+                var methods = m.supportedGenerationMethods || [];
+                if (methods.indexOf("generateContent") !== -1) {
+                  var shortName = (m.name || "").replace(/^models\//, "");
+                  html += "<button type='button' onclick=\"pickModel('" + shortName + "')\">" + shortName + "</button>";
+                  count++;
+                }
+              }
+              if (count === 0) html += "No generateContent models found.";
+              box.innerHTML = html;
+            } catch (e) {
+              box.innerHTML = "Failed to parse model list.";
+            }
+          } else {
+            box.innerHTML = "Could not fetch models (Status " + xhr.status + "). Check your API Key.";
+          }
+        }
+      };
+      xhr.send();
+    }
+
+    function askAI(prompt, done) {
+      if (!apiKey) {
+        done("Please save a free Gemini API Key in the 'Settings' tab first.");
+        return;
+      }
+      var activeModel = modelName || "gemini-flash-latest";
+      var xhr = new XMLHttpRequest();
+      var url =
+        "https://generativelanguage.googleapis.com/v1beta/models/" +
+        encodeURIComponent(activeModel) +
+        ":generateContent?key=" +
+        encodeURIComponent(apiKey);
+      xhr.open("POST", url, true);
+      xhr.setRequestHeader("Content-Type", "application/json");
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState === 4) {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              var res = JSON.parse(xhr.responseText);
+              var reply = res.candidates[0].content.parts[0].text;
+              done(reply);
+            } catch (e) {
+              done("Failed to read response.");
+            }
+          } else {
+            done("API Error (" + xhr.status + ") | Model: " + activeModel + ". Try selecting another model in Settings.");
+          }
+        }
+      };
+      var sys = "You are JARVEX, a helpful study and personal assistant. " + MODE_TEXT[mode];
+      if (userProfile.replace(/^\s+|\s+$/g, "")) {
+        sys += " Read this user profile first and keep it in mind: " + userProfile;
+      } 
+      if (chatMemoryLines.length) { sys += " Also read these last 8 chat messages before answering: " + chatMemoryLines.join(" | "); }
+
+      var payload = JSON.stringify({
+        system_instruction: {
+          parts: [{ text: sys }]
+        },
+        contents: [{ role: "user", parts: [{ text: prompt }] }]
+      });
+      xhr.send(payload);
+    }
+
+    function sendChat() {
+      var inp = document.getElementById("chatInput");
+      var txt = inp.value.replace(/^\s+|\s+$/g, "");
+      if (!txt) return;
+      inp.value = "";
+      addMsg(txt, "user");
+      checkKeyword(txt);
+      addMsg("Thinking...", "bot");
+      var box = document.getElementById("chatBox");
+      var thinkingNode = box.lastChild;
+      askAI(txt, function (ans) {
+        thinkingNode.innerText = ans;
+        addChatMemory("User", txt);
+addChatMemory("JARVEX", ans);
+
+        box.scrollTop = box.scrollHeight;
+        speakText(ans);
+      });
+    }
+
+    function clearChat() { 
+      chatMemoryLines = [];
+saveAll();
+
+      document.getElementById("chatBox").innerHTML = "";
+    }
+
+    function toggleVoice() {
+      voiceOn = !voiceOn;
+      saveAll();
+      document.getElementById("voiceToggleBtn").innerText = voiceOn ? "Voice: On" : "Voice: Off";
+    }
+
+    function startMic() {
+      var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        alert("Speech recognition is not supported in this browser view.");
+        return;
+      }
+      var r = new SR();
+      r.lang = lang;
+      r.onresult = function (ev) {
+        var heard = ev.results[0][0].transcript;
+        document.getElementById("chatInput").value = heard;
+        sendChat();
+      };
+      r.start();
+    }
+
+    function renderNotes() {
+      var out = document.getElementById("notesOut");
+      if (notes.length === 0) {
+        out.innerHTML = "No saved notes yet.";
+        return;
+      }
+      var html = "";
+      for (var i = 0; i < notes.length; i++) {
+        html += "<div class='msg-bot'><b>" + notes[i].sub + " - " + notes[i].topic + "</b><br>" + notes[i].body + "</div>";
+      }
+      out.innerHTML = html;
+    }
+
+    function makeAiNote() {
+      var t = document.getElementById("nTopic").value;
+      var s = document.getElementById("nSub").value;
+      if (!t) { alert("Please enter a topic."); return; }
+      document.getElementById("nBody").value = "Generating notes...";
+      askAI("Make clear study notes with key points for subject '" + s + "', topic '" + t + "'.", function (ans) {
+        document.getElementById("nBody").value = ans;
+      });
+    }
+
+    function saveNote() {
+      var s = document.getElementById("nSub").value || "General";
+      var t = document.getElementById("nTopic").value;
+      var b = document.getElementById("nBody").value;
+      if (!t || !b) { alert("Please enter both a topic and note content."); return; }
+      notes.unshift({ sub: s, topic: t, body: b });
+      saveAll();
+      renderNotes();
+      alert("Note saved!");
+    }
+
+    function exportPdf() {
+      var t = document.getElementById("nTopic").value || "Note";
+      var b = document.getElementById("nBody").value;
+      if (!b) { alert("Note is empty."); return; }
+      var w = window.open("", "_blank");
+      w.document.write("<pre style='font-family:sans-serif;white-space:pre-wrap;'><h2>" + t + "</h2>" + b + "</pre><script>window.print();<\/script>");
+      w.document.close();
+    }
+
+    function updateDiff() {
+      document.getElementById("diffText").innerText = "Difficulty: " + DIFFS[diffIdx];
+    }
+
+    function makeQuiz() {
+      var t = document.getElementById("qTopic").value;
+      var tp = document.getElementById("qType").value;
+      if (!t) { alert("Please enter a topic."); return; }
+      document.getElementById("quizOut").innerText = "Generating questions...";
+      askAI("Create 3 " + tp + " questions on '" + t + "' at " + DIFFS[diffIdx] + " level with answers at the end.", function (ans) {
+        document.getElementById("quizOut").innerText = ans;
+      });
+    }
+
+    function markCorrect() {
+      if (diffIdx < 2) diffIdx++;
+      saveAll();
+      updateDiff();
+      alert("Level: " + DIFFS[diffIdx]);
+    }
+
+    function markWrong() {
+      if (diffIdx > 0) diffIdx--;
+      var t = document.getElementById("qTopic").value || "Weak Topic";
+      weak.unshift(t);
+      saveAll();
+      updateDiff();
+      renderStats();
+      alert("Added to weak topics.");
+    }
+
+    function addSession() {
+      var today = new Date().toDateString();
+      if (lastDay !== today) {
+        streak++;
+        lastDay = today;
+      }
+      sessions++;
+      saveAll();
+      renderStats();
+    }
+
+    function makePlan() {
+      var p = document.getElementById("pTopic").value || "daily study";
+      document.getElementById("planOut").innerText = "Creating plan...";
+      askAI("Create a study and recovery plan for: " + p + ". Weak topics: " + weak.join(", "), function (ans) {
+        document.getElementById("planOut").innerText = ans;
+      });
+    }
+
+    function renderStats() {
+      document.getElementById("statsText").innerText =
+        "Streak: " + streak + " days | Sessions: " + sessions + " | Weak Topics: " + weak.length;
+      document.getElementById("weakOut").innerHTML = weak.length ? "Weak Topics: " + weak.join(", ") : "";
+    }
+
+    function saveSettings() {
+      apiKey = document.getElementById("apiKeyBox").value.replace(/^\s+|\s+$/g, "");
+      var m = document.getElementById("modelB

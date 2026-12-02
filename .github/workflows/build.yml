@@ -19,6 +19,27 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Normalize Gradle project layout
+        run: |
+          if [ ! -f settings.gradle ] && [ -f app/src/main/settings.gradle ]; then
+            cp app/src/main/settings.gradle ./settings.gradle
+          fi
+          if [ ! -f build.gradle ] && [ -f app/src/main/build.gradle ]; then
+            cp app/src/main/build.gradle ./build.gradle
+          fi
+          mkdir -p app/src/main
+          for item in assets java res AndroidManifest.xml; do
+            if [ -e "app/src/main/app/src/main/$item" ] && [ ! -e "app/src/main/$item" ]; then
+              mv "app/src/main/app/src/main/$item" "app/src/main/$item"
+            fi
+          done
+          if [ -f app/src/main/app/build.gradle ] && [ ! -f app/build.gradle ]; then
+            cp app/src/main/app/build.gradle ./app/build.gradle
+          fi
+          if [ ! -f app/build.gradle ] && [ -f app/src/main/build.gradle ]; then
+            cp app/src/main/build.gradle ./app/build.gradle
+          fi
+
       - name: Create gradle.properties if missing
         run: |
           echo "android.useAndroidX=true" > gradle.properties
